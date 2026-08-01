@@ -18,7 +18,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/fireba
     window.firebaseDB = {
       save: (path, data) => set(ref(db, path), data),
       read: (path) => get(ref(db, path)).then(snap => snap.val()),
-      listen: (path, callback) => onValue(ref(db, path), snap => callback(snap.val()))
+      listen: (path, callback, onError) => onValue(ref(db, path), snap => callback(snap.val()), error => { console.error('[Firebase listen error]', path, error); if (typeof onError === 'function') onError(error); })
     };
 
     window.dispatchEvent(new Event("firebase-ready"));

@@ -1,5 +1,5 @@
 const { useState, useEffect, useRef, useCallback } = React;
-const APP_VERSION = "9.1.1-hotfix";
+const APP_VERSION = "9.1.2-admin-auth-hotfix";
 // ver5.0: 파일 분리(index.html / app.js / firebase.js / styles.css), ver4.9 기능 포함
 
 
@@ -612,6 +612,7 @@ function App() {
   const [adminChangeCode, setAdminChangeCode] = useState({ current:'', next:'', confirm:'' });
   const [adminAuth, setAdminAuth] = useState(null);
   const [adminAuthLoaded, setAdminAuthLoaded] = useState(false);
+  const [adminAuthStatus, setAdminAuthStatus] = useState('loading');
   const [isAdminMode, setIsAdminMode] = useState(false);
   const [employees, setEmployees] = useState({});
   const [employeeForm, setEmployeeForm] = useState({ name:'', band:'A반', outputName:'' });
@@ -691,17 +692,48 @@ function App() {
   useEffect(() => {
     let unsubscribe = null;
     let cancelled = false;
+    let retryTimer = null;
+    const cacheKey = 'sp_admin_auth_cache';
+    const finishWithFallback = (status = 'offline') => {
+      if (cancelled) return;
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(cacheKey) || 'null'); } catch {}
+      setAdminAuth(cached && typeof cached === 'object' ? cached : null);
+      setAdminAuthLoaded(true);
+      setAdminAuthStatus(cached?.password ? 'cached' : status);
+    };
+    const timeout = setTimeout(() => finishWithFallback('timeout'), 6000);
     const attach = () => {
       if (cancelled) return;
-      if (!window.firebaseDB) { setTimeout(attach, 200); return; }
-      unsubscribe = window.firebaseDB.listen('settings/adminAuth', data => {
-        if (cancelled) return;
-        setAdminAuth(data && typeof data === 'object' ? data : null);
-        setAdminAuthLoaded(true);
-      });
+      if (!window.firebaseDB) { retryTimer = setTimeout(attach, 250); return; }
+      try {
+        unsubscribe = window.firebaseDB.listen('settings/adminAuth', data => {
+          if (cancelled) return;
+          clearTimeout(timeout);
+          const next = data && typeof data === 'object' ? data : null;
+          setAdminAuth(next);
+          setAdminAuthLoaded(true);
+          setAdminAuthStatus('online');
+          try {
+            if (next) localStorage.setItem(cacheKey, JSON.stringify(next));
+            else localStorage.removeItem(cacheKey);
+          } catch {}
+        }, () => {
+          clearTimeout(timeout);
+          finishWithFallback('error');
+        });
+      } catch {
+        clearTimeout(timeout);
+        finishWithFallback('error');
+      }
     };
     attach();
-    return () => { cancelled = true; if (typeof unsubscribe === 'function') unsubscribe(); };
+    return () => {
+      cancelled = true;
+      clearTimeout(timeout);
+      if (retryTimer) clearTimeout(retryTimer);
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -1017,6 +1049,7 @@ function App() {
     const payload = { password: next, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     await window.firebaseDB.save('settings/adminAuth', payload);
     setAdminAuth(payload);
+    try { localStorage.setItem('sp_admin_auth_cache', JSON.stringify(payload)); } catch {}
     setAdminNewCode('');
     setAdminNewCodeConfirm('');
     setIsAdminMode(true);
@@ -1035,6 +1068,7 @@ function App() {
     const payload = { ...(adminAuth || {}), password: next, updatedAt: new Date().toISOString() };
     await window.firebaseDB?.save('settings/adminAuth', payload);
     setAdminAuth(payload);
+    try { localStorage.setItem('sp_admin_auth_cache', JSON.stringify(payload)); } catch {}
     setAdminChangeCode({ current:'', next:'', confirm:'' });
     alert('관리자 암호가 변경되었습니다.');
   };
@@ -1763,13 +1797,18 @@ function App() {
 
             {settingsTab === 'admin' && <div>
               {!isAdminMode ? <div style={{ display:'grid', gap:10 }}>
-                {!adminAuthLoaded ? <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:12, padding:12, color:'#cbd5e1', fontSize:13, fontWeight:900 }}>관리자 암호 정보를 불러오는 중...</div> : !adminAuth?.password ? <div style={{ display:'grid', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:14, padding:12 }}>
+                {!adminAuthLoaded ? <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:12, padding:12, color:'#cbd5e1', fontSize:13, fontWeight:900 }}>관리자 암호 정보를 불러오는 중...</div> : adminAuthStatus !== 'online' && !adminAuth?.password ? <div style={{display:'grid',gap:10,background:'#0f172a',border:'1px solid #92400e',borderRadius:14,padding:12}}>
+                  <div style={{fontSize:14,fontWeight:950,color:'#fde68a'}}>Firebase 연결을 확인해주세요</div>
+                  <div style={{fontSize:11,color:'#cbd5e1',lineHeight:1.55}}>관리자 암호를 불러오지 못했지만 로딩 화면에 계속 멈추지는 않도록 처리했습니다. 인터넷 연결을 확인한 뒤 다시 불러오세요.</div>
+                  <button onClick={()=>window.location.reload()} style={{...buttonBase,background:'#92400e',padding:'11px 12px',width:'100%'}}>다시 불러오기</button>
+                </div> : !adminAuth?.password ? <div style={{ display:'grid', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:14, padding:12 }}>
                   <div style={{ fontSize:16, fontWeight:950, color:'#f8fafc' }}>관리자 암호 최초 설정</div>
                   <div style={{ fontSize:11, color:'#94a3b8', lineHeight:1.5 }}>처음 한 번만 숫자 4~6자리 암호를 설정해주세요. 이후 관리자설정은 이 암호로 들어갑니다.</div>
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="new-password" value={adminNewCode} onChange={e=>setAdminNewCode(cleanAdminCode(e.target.value))} placeholder="새 암호 4~6자리" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="new-password" value={adminNewCodeConfirm} onChange={e=>setAdminNewCodeConfirm(cleanAdminCode(e.target.value))} onKeyDown={e=>e.key==='Enter'&&handleAdminPasswordSetup()} placeholder="새 암호 확인" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <button onClick={handleAdminPasswordSetup} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'12px 13px', width:'100%' }}>관리자 암호 설정</button>
                 </div> : <>
+                  {adminAuthStatus === 'cached' && <div style={{background:'#422006',border:'1px solid #92400e',borderRadius:10,padding:'8px 10px',color:'#fde68a',fontSize:11,fontWeight:850,lineHeight:1.45}}>현재 Firebase 연결이 불안정해 이 기기에 저장된 관리자 암호로 접속합니다.</div>}
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="current-password" value={adminCodeInput} onChange={e=>setAdminCodeInput(cleanAdminCode(e.target.value))} onKeyDown={e=>e.key==='Enter'&&handleAdminLogin()} placeholder="관리자 암호" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <button onClick={handleAdminLogin} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'12px 13px', width:'100%' }}>관리자설정 열기</button>
                 </>}
