@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/calendar.test.cjs",
+    "test": "node --test tests/*.test.cjs",
     "dev": "python3 -m http.server 3000 --bind 0.0.0.0"
   },
   "dependencies": {
