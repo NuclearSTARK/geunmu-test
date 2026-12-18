@@ -2,14 +2,14 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/fireba
     import { getDatabase, ref, set, onValue, get } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-database.js";
 
     const firebaseConfig = {
-      apiKey: "AIzaSyBIXM13hlgSr8uBA1FWMbRe0biUoYCFVIY",
-      authDomain: "genumu.firebaseapp.com",
-      databaseURL: "https://genumu-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "genumu",
-      storageBucket: "genumu.firebasestorage.app",
-      messagingSenderId: "693743020224",
-      appId: "1:693743020224:web:cf8ca4c16a8738cc3da525",
-      measurementId: "G-WW31X1NG1Q"
+      apiKey: "AIzaSyBQJO6OfvmMCgabMHrdKYfujlbnxsgHcWQ",
+      authDomain: "geunmu-test.firebaseapp.com",
+      databaseURL: "https://geunmu-test-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "geunmu-test",
+      storageBucket: "geunmu-test.firebasestorage.app",
+      messagingSenderId: "143856952921",
+      appId: "1:143856952921:web:7a41e77826b40c0709b348",
+      measurementId: "G-KQCWMQZVT4"
     };
 
     const app = initializeApp(firebaseConfig);
