@@ -78,14 +78,14 @@
     if (stepForward) {
       for (let d = new Date(base); d < target; d.setDate(d.getDate() + 1)) {
         const sh = getShiftForDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), division, band);
-        if (sh !== '휴' && (!shiftFilter || sh === shiftFilter)) count += 1;
+        if (sh !== '휴' && sh !== '비' && (!shiftFilter || sh === shiftFilter)) count += 1;
       }
       return count;
     }
 
     for (let d = new Date(target); d < base; d.setDate(d.getDate() + 1)) {
       const sh = getShiftForDate(d.getFullYear(), d.getMonth() + 1, d.getDate(), division, band);
-      if (sh !== '휴' && (!shiftFilter || sh === shiftFilter)) count += 1;
+      if (sh !== '휴' && sh !== '비' && (!shiftFilter || sh === shiftFilter)) count += 1;
     }
     return -count;
   }
