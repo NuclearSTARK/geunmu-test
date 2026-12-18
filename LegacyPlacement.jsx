@@ -553,7 +553,7 @@ function getPositionOptions(count, currentLabels, slotIdx) {
 
 
 // ── 컴포넌트 ─────────────────────────────────────────────
-export default function LegacyPlacement({initialBand,initialDivision,initialYear,initialMonth,resolveShift,onSelection}) {
+export default function LegacyPlacement({initialBand,initialDivision,initialYear,initialMonth,resolveShift,onSelection,shiftColors}) {
   EMBEDDED_SHIFT_RESOLVER=resolveShift;
 
   const today = new Date();
@@ -1551,9 +1551,9 @@ export default function LegacyPlacement({initialBand,initialDivision,initialYear
     return { name: targetName, band: profileBand, division: profileDivision, shift: row.shift, position: foundLabel || '미배정', status: foundLabel ? '확인됨' : '미배정', note: foundLabel ? '' : '배치표를 생성하거나 근무자명을 확인해주세요.' };
   })();
 
-  const selectStyle = { padding:'8px 12px', background:'#0f172a', border:'1.5px solid #334155', borderRadius:8, color:'#f1f5f9', fontSize:16, fontWeight:800, outline:'none' };
-  const buttonBase = { border:'none', borderRadius:8, color:'#fff', fontWeight:900, cursor:'pointer' };
-  const gridCols = `82px 42px ${visiblePositionLabels.map(() => '1fr').join(' ')}`;
+  const selectStyle = { padding:'8px 12px', background:'var(--bg)', border:'1.5px solid var(--line)', borderRadius:12, color:'var(--text)', fontSize:16, fontWeight:600, outline:'none' };
+  const buttonBase = { border:'none', borderRadius:12, color:'var(--text)', fontWeight:700, cursor:'pointer' };
+  const gridCols = `48px 32px repeat(${visiblePositionLabels.length}, minmax(0, 1fr))`;
 
   const changeMonth=(delta)=>{const d=new Date(selectedYear,selectedMonth-1+delta,1);setSelectedYear(d.getFullYear());setSelectedMonth(d.getMonth()+1);};
   const shiftSystemLabel=shiftSystem.type==='THREE_SHIFT'?'4조3교대':shiftSystem.type==='TWO_SHIFT_1'?'4조2교대(1주기)':'4조2교대(2주기)';
@@ -1566,127 +1566,101 @@ export default function LegacyPlacement({initialBand,initialDivision,initialYear
   const calendarDays=Array.from({length:getDaysInMonth(selectedYear,selectedMonth)},(_,i)=>i+1);
 
   return (
-    <div style={{ minHeight:'100vh', background:'linear-gradient(135deg,#0f172a 0%,#1e293b 100%)', fontFamily:"'Segoe UI','Apple SD Gothic Neo',sans-serif", color:'#e2e8f0', padding:'10px 8px' }}>
-      <div style={{ maxWidth:430, margin:'0 auto', width:'100%', overflow:'hidden' }}>
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, marginBottom:14 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:10 }}>
-            <img src="./icon-192.png" style={{ width:42, height:42, borderRadius:11 }} />
-            <div>
-              <div style={{ fontSize:24, fontWeight:950, letterSpacing:'-0.5px' }}>Seul Police</div>
-              <div style={{ fontSize:12, color:'#94a3b8', fontWeight:700 }}>{band} {division} 근무자 배치 자동화</div>
-            </div>
-          </div>
-          <button onClick={() => setSettingsOpen(true)} style={{ ...buttonBase, width:42, height:42, background:'#111827', border:'1px solid #334155', fontSize:20 }}>⚙️</button>
-        </div>
-
-        <div style={{ display:'flex', gap:8, alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', marginBottom:10 }}>
-          <div style={{ display:'flex', gap:6, alignItems:'center', flexWrap:'wrap' }}>
-            <span style={{ fontSize:11, fontWeight:900, color:isOnline?'#86efac':'#fca5a5', background:isOnline?'#052e16':'#450a0a', border:`1px solid ${isOnline?'#14532d':'#7f1d1d'}`, borderRadius:999, padding:'5px 8px' }}>{isOnline ? '🟢 온라인' : '🔴 오프라인'}</span>
-            {dirtyStatus && <span style={{ fontSize:11, fontWeight:950, color:'#fbbf24', background:'rgba(251,191,36,.12)', border:'1px solid rgba(251,191,36,.35)', borderRadius:999, padding:'5px 8px' }}>● 변경됨</span>}
-            {lastSavedAt && <span style={{ fontSize:11, fontWeight:850, color:'#94a3b8', background:'#0f172a', border:'1px solid #334155', borderRadius:999, padding:'5px 8px' }}>마지막 저장 {lastSavedAt}</span>}
-          </div>
-          <div style={{ display:'flex', gap:6, flexWrap:'wrap', justifyContent:'flex-end' }}>
-            <button className="legacy-switch" onClick={()=>setPageMode('home')} style={{ ...buttonBase, background:pageMode==='home'?'#2563eb':'#334155', padding:'7px 10px', fontSize:12 }}>🏠 홈</button>
-            <button className="legacy-switch" onClick={()=>setPageMode('calendar')} style={{ ...buttonBase, background:pageMode==='calendar'?'#2563eb':'#334155', padding:'7px 10px', fontSize:12 }}>📅 교대달력</button>
-            <button onClick={() => { const now = new Date(); setSelectedYear(now.getFullYear()); setSelectedMonth(now.getMonth()+1); }} style={{ ...buttonBase, background:'#334155', padding:'7px 10px', fontSize:12 }}>오늘</button>
-          </div>
-        </div>
-
-        {hasPersonalProfile && todayWorkInfo && <div style={{ background:'linear-gradient(135deg,#0f172a,#172554)', border:'1px solid #334155', borderRadius:14, padding:'12px 14px', marginBottom:10, boxShadow:'0 12px 28px rgba(0,0,0,.22)' }}>
+    <div className="placement-content">
+      <div className="placement-inner">
+        <header className="placement-toolbar">
+          <div className="profile-chip"><img src="./icon-192.png" alt="Seul Police"/><span>{band} · {division}</span></div>
+          <button className="icon-button soft" aria-label="근무배치 설정" onClick={()=>setSettingsOpen(true)}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 3-.5 2.2-2 .8-1.9-1.1-2.5 4.3 1.6 1.5v2.5L2.1 15l2.5 4.3L6.5 18l2 .8L9 21h6l.5-2.2 2-.8 1.9 1.2 2.5-4.3-1.6-1.6v-2.5l1.6-1.5-2.5-4.3L17.5 6l-2-.8L15 3z"/><circle cx="12" cy="12" r="3"/></svg></button>
+        </header>
+        <div className="section-heading placement-title"><div><p className="eyebrow">월별 근무표</p><h1>근무배치</h1></div><div className="placement-status">{dirtyStatus&&<span className="dirty-dot">변경됨</span>}<button className="today-button" onClick={()=>{const now=new Date();setSelectedYear(now.getFullYear());setSelectedMonth(now.getMonth()+1)}}>오늘</button></div></div>
+        {hasPersonalProfile && todayWorkInfo && <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, padding:'12px 14px', marginBottom:10, boxShadow:'0 12px 28px rgba(0,0,0,.22)' }}>
           <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8 }}>
             <div style={{ display:'grid', gap:3 }}>
-              <div style={{ fontSize:18, fontWeight:950 }}>👮 {todayWorkInfo.name}</div>
-              <div style={{ fontSize:12, color:'#93c5fd', fontWeight:900 }}>{todayWorkInfo.band} · {todayWorkInfo.division}</div>
+              <div style={{ fontSize:18, fontWeight:700 }}>👮 {todayWorkInfo.name}</div>
+              <div style={{ fontSize:12, color:'var(--accent)', fontWeight:700 }}>{todayWorkInfo.band} · {todayWorkInfo.division}</div>
             </div>
-            <span style={{ fontSize:11, fontWeight:950, color:todayWorkInfo.status==='확인됨'?'#86efac':'#fbbf24', background:todayWorkInfo.status==='확인됨'?'#052e16':'rgba(251,191,36,.12)', border:`1px solid ${todayWorkInfo.status==='확인됨'?'#14532d':'rgba(251,191,36,.35)'}`, borderRadius:999, padding:'5px 8px' }}>{todayWorkInfo.status}</span>
+            <span style={{ fontSize:11, fontWeight:700, color:todayWorkInfo.status==='확인됨'?'var(--success)':'var(--patrol-text)', background:todayWorkInfo.status==='확인됨'?'var(--success-soft)':'rgba(251,191,36,.12)', border:`1px solid ${todayWorkInfo.status==='확인됨'?'var(--success-line)':'rgba(251,191,36,.35)'}`, borderRadius:999, padding:'5px 8px' }}>{todayWorkInfo.status}</span>
           </div>
           <div style={{ marginTop:10, display:'flex', alignItems:'baseline', gap:8, flexWrap:'wrap' }}>
-            <span style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>오늘 근무</span>
-            <span style={{ fontSize:24, color:'#f8fafc', fontWeight:950 }}>{todayWorkInfo.position}</span>
-            <span style={{ fontSize:12, color:'#cbd5e1', fontWeight:900 }}>{todayWorkInfo.shift}근무</span>
+            <span style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>오늘 근무</span>
+            <span style={{ fontSize:24, color:'var(--text)', fontWeight:700 }}>{todayWorkInfo.position}</span>
+            <span style={{ fontSize:12, color:'var(--text)', fontWeight:700 }}>{todayWorkInfo.shift}근무</span>
           </div>
-          {todayWorkInfo.note && <div style={{ marginTop:5, fontSize:11, color:'#94a3b8', fontWeight:800 }}>{todayWorkInfo.note}</div>}
+          {todayWorkInfo.note && <div style={{ marginTop:5, fontSize:11, color:'var(--muted)', fontWeight:600 }}>{todayWorkInfo.note}</div>}
         </div>}
 
-        <div style={{ display:'flex', gap:8, flexWrap:'wrap', alignItems:'center', marginBottom:12 }}>
-          <div style={{ display:'flex', background:'#0f172a', border:'1.5px solid #334155', borderRadius:9, padding:3, gap:2 }}>
-            {EMPLOYEE_BANDS.map(b => <button key={b} onClick={() => setBand(b)} style={{ ...buttonBase, padding:'7px 11px', background:band===b?'linear-gradient(135deg,#0ea5e9,#6366f1)':'transparent', color:band===b?'#fff':'#64748b' }}>{b}</button>)}
-          </div>
-          <div style={{ display:'flex', background:'#0f172a', border:'1.5px solid #334155', borderRadius:9, padding:3, gap:2 }}>
-            {['1발전','2발전'].map(d => <button key={d} onClick={() => setDivision(d)} style={{ ...buttonBase, padding:'7px 13px', background:division===d?'linear-gradient(135deg,#f59e0b,#f97316)':'transparent', color:division===d?'#fff':'#64748b' }}>{d}</button>)}
-          </div>
-          <div style={{ display:'flex', alignItems:'center', gap:4, background:'#0f172a', border:'1px solid #334155', borderRadius:9, padding:3 }}>
-            <button onClick={()=>changeMonth(-1)} style={{ ...buttonBase, background:'#1e293b', padding:'7px 9px' }}>‹</button>
-            <select value={selectedYear} onChange={e=>setSelectedYear(Number(e.target.value))} style={{...selectStyle,border:'none'}}>{yearOptions.map(y=><option key={y} value={y}>{y}년</option>)}</select>
-            <select value={selectedMonth} onChange={e=>setSelectedMonth(Number(e.target.value))} style={{...selectStyle,border:'none'}}>{monthOptions.map(m=><option key={m} value={m}>{m}월</option>)}</select>
-            <button onClick={()=>changeMonth(1)} style={{ ...buttonBase, background:'#1e293b', padding:'7px 9px' }}>›</button>
-          </div>
-          <span style={{ fontSize:12, color:'#94a3b8', fontWeight:800, padding:'8px 10px', background:'#0f172a', border:'1px solid #334155', borderRadius:8 }}>근무자 {workerCount}명</span>
+        <div className="placement-filters">
+          <div className="segments placement-bands">{EMPLOYEE_BANDS.map(b=><button key={b} className={band===b?'active':''} aria-pressed={band===b} onClick={()=>setBand(b)}>{b}</button>)}</div>
+          <div className="segments placement-plants">{['1발전','2발전'].map(d=><button key={d} className={division===d?'active':''} aria-pressed={division===d} onClick={()=>setDivision(d)}>{d}</button>)}</div>
+        </div>
+        <div className="placement-month-row">
+          <div className="placement-month-control"><button className="icon-button" aria-label="배치표 이전 달" onClick={()=>changeMonth(-1)}>‹</button><label><span className="sr-only">배치표 연도</span><select aria-label="배치표 연도" value={selectedYear} onChange={e=>setSelectedYear(Number(e.target.value))}>{yearOptions.map(y=><option key={y} value={y}>{y}년</option>)}</select></label><label><span className="sr-only">배치표 월</span><select aria-label="배치표 월" value={selectedMonth} onChange={e=>setSelectedMonth(Number(e.target.value))}>{monthOptions.map(m=><option key={m} value={m}>{m}월</option>)}</select></label><button className="icon-button" aria-label="배치표 다음 달" onClick={()=>changeMonth(1)}>›</button></div>
+          <span className="system-chip">근무자 {workerCount}명</span>
         </div>
 
-        {globalNotice.enabled && globalNotice.text && <div style={{ overflow:'hidden', whiteSpace:'nowrap', background:globalNotice.urgent?'linear-gradient(135deg,#7f1d1d,#991b1b)':'linear-gradient(135deg,#0f172a,#1e293b)', border:globalNotice.urgent?'1px solid #ef4444':'1px solid #334155', color:'#f8fafc', borderRadius:10, padding:'8px 0', marginBottom:10, boxShadow:'0 10px 25px rgba(0,0,0,.2)' }}>
-          <div className="notice-marquee" style={{ fontSize:13, fontWeight:900 }}>
+        {globalNotice.enabled && globalNotice.text && <div style={{ overflow:'hidden', whiteSpace:'nowrap', background:globalNotice.urgent?'var(--danger-soft)':'var(--surface)', border:globalNotice.urgent?'1px solid var(--red)':'1px solid var(--line)', color:'var(--text)', borderRadius:14, padding:'8px 0', marginBottom:10, boxShadow:'0 10px 25px rgba(0,0,0,.2)' }}>
+          <div className="notice-marquee" style={{ fontSize:13, fontWeight:700 }}>
             <span style={{ marginRight:40 }}>{globalNotice.urgent ? '🚨 긴급공지' : '📢 공지'} · {globalNotice.text}</span>
           </div>
         </div>}
 
         {pageMode==='home' && <>
-        <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:12, padding:'8px 8px', marginBottom:10, overflow:'hidden' }}>
-          <button onClick={() => setWorkSettingOpen(v => !v)} style={{ width:'100%', border:'none', background:'transparent', color:'#f8fafc', fontSize:13, fontWeight:950, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'space-between', padding:0 }}>
+        <div className="placement-worker-card">
+          <button onClick={() => setWorkSettingOpen(v => !v)} style={{ width:'100%', border:'none', background:'transparent', color:'var(--text)', fontSize:13, fontWeight:700, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'space-between', padding:0 }}>
             <span>근무지설정</span>
-            <span style={{ color:'#94a3b8', fontSize:16 }}>{workSettingOpen ? '▾' : '▸'}</span>
+            <span style={{ color:'var(--muted)', fontSize:16 }}>{workSettingOpen ? '▾' : '▸'}</span>
           </button>
 
           {workSettingOpen && <div style={{ marginTop:8, display:'grid', gap:7, width:'100%', overflow:'hidden' }}>
-            <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:8, width:'100%', overflow:'hidden' }}>
+            <div style={{ background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:8, width:'100%', overflow:'hidden' }}>
               <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, marginBottom:8 }}>
                 <div>
-                  <div style={{ fontSize:12, fontWeight:900 }}>근무자 선택</div>
-                  <div style={{ fontSize:9, color:'#64748b' }}>{band} 직원 DB만 표시 · 중복 선택 방지</div>
+                  <div style={{ fontSize:12, fontWeight:700 }}>근무자 선택</div>
+                  <div style={{ fontSize:9, color:'var(--muted)' }}>{band} 직원 DB만 표시 · 중복 선택 방지</div>
                 </div>
                 <div style={{display:'flex',alignItems:'center',gap:6}}>
-                  {workerNamesDirty && <span style={{ fontSize:10, fontWeight:950, color:'#fbbf24', background:'rgba(251,191,36,.12)', border:'1px solid rgba(251,191,36,.35)', borderRadius:999, padding:'4px 7px' }}>변경됨</span>}
-                  <button onClick={() => setEditMode(v=>!v)} style={{ ...buttonBase, background:editMode?'#059669':'#1d4ed8', padding:'6px 9px', fontSize:11 }}>{editMode ? '✔ 완료' : '✏️ 편집'}</button>
+                  {workerNamesDirty && <span style={{ fontSize:10, fontWeight:700, color:'var(--patrol-text)', background:'rgba(251,191,36,.12)', border:'1px solid rgba(251,191,36,.35)', borderRadius:999, padding:'4px 7px' }}>변경됨</span>}
+                  <button onClick={() => setEditMode(v=>!v)} style={{ ...buttonBase, background:editMode?'var(--success)':'var(--accent)', padding:'6px 9px', fontSize:11 }}>{editMode ? '✔ 완료' : '✏️ 편집'}</button>
                 </div>
               </div>
               <div style={{ display:'grid', gap:5, width:'100%' }}>
                 {inputNames.map((name, idx) => <div key={idx} style={{ display:'grid', gridTemplateColumns:'26px 1fr 26px 26px', alignItems:'center', gap:5 }}>
-                  <span style={{ color:'#94a3b8', fontSize:10, fontWeight:900, textAlign:'center' }}>{idx+1}</span>
+                  <span style={{ color:'var(--muted)', fontSize:10, fontWeight:700, textAlign:'center' }}>{idx+1}</span>
                   <select value={name} disabled={!editMode} onChange={e=>setWorkerNameAt(idx,e.target.value)} style={{ ...selectStyle, padding:'6px 7px', fontSize:11, width:'100%' }}>
                     <option value="">근무자 {idx+1}</option>
                     {getWorkerOptions(idx).map(emp => <option key={emp.id} value={emp.displayName || emp.name}>{emp.displayName || emp.name}</option>)}
                   </select>
-                  <button disabled={!editMode || idx===0} onClick={()=>moveWorkerSlot(idx,-1)} style={{ ...buttonBase, padding:'5px 0', fontSize:11, background:'#1e293b', opacity:editMode && idx>0?1:.35 }}>↑</button>
-                  <button disabled={!editMode || idx===workerCount-1} onClick={()=>moveWorkerSlot(idx,1)} style={{ ...buttonBase, padding:'5px 0', fontSize:11, background:'#1e293b', opacity:editMode && idx<workerCount-1?1:.35 }}>↓</button>
+                  <button disabled={!editMode || idx===0} onClick={()=>moveWorkerSlot(idx,-1)} style={{ ...buttonBase, padding:'5px 0', fontSize:11, background:'var(--elevated)', opacity:editMode && idx>0?1:.35 }}>↑</button>
+                  <button disabled={!editMode || idx===workerCount-1} onClick={()=>moveWorkerSlot(idx,1)} style={{ ...buttonBase, padding:'5px 0', fontSize:11, background:'var(--elevated)', opacity:editMode && idx<workerCount-1?1:.35 }}>↓</button>
                 </div>)}
               </div>
-              <button disabled={!editMode} onClick={saveWorkerNames} style={{ ...buttonBase, opacity:editMode?1:.45, marginTop:7, width:'100%', background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'7px 8px', fontSize:11 }}>근무자 명단 저장</button>
+              <button disabled={!editMode} onClick={saveWorkerNames} style={{ ...buttonBase, opacity:editMode?1:.45, marginTop:7, width:'100%', background:'var(--accent)', color:'var(--on-accent)', padding:'7px 8px', fontSize:11 }}>근무자 명단 저장</button>
             </div>
 
-            {currentAdvanced.shiftOrderEnabled && <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'8px 9px' }}>
+            {currentAdvanced.shiftOrderEnabled && <div style={{ background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'8px 9px' }}>
               <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:8 }}>
-                <div style={{ color:'#f8fafc', fontSize:12, fontWeight:950 }}>근무별순서</div>
-                <button disabled={!editMode} onClick={() => setCOrderEditMode(v => !v)} style={{ ...buttonBase, opacity:editMode?1:.45, background:cOrderEditMode?'#059669':'#334155', padding:'4px 6px', fontSize:10 }}>{cOrderEditMode ? '완료' : '수정'}</button>
+                <div style={{ color:'var(--text)', fontSize:12, fontWeight:700 }}>근무별순서</div>
+                <button disabled={!editMode} onClick={() => setCOrderEditMode(v => !v)} style={{ ...buttonBase, opacity:editMode?1:.45, background:cOrderEditMode?'var(--success)':'var(--line)', padding:'4px 6px', fontSize:10 }}>{cOrderEditMode ? '완료' : '수정'}</button>
               </div>
-              <div style={{ fontSize:9, color:'#64748b', margin:'5px 0 7px' }}>필요 시 N/A/D별 기준순서를 세부 조정합니다. 기본 배치는 근무지순서 기준으로 계산됩니다.</div>
+              <div style={{ fontSize:9, color:'var(--muted)', margin:'5px 0 7px' }}>필요 시 N/A/D별 기준순서를 세부 조정합니다. 기본 배치는 근무지순서 기준으로 계산됩니다.</div>
               <div style={{ display:'grid', gap:6 }}>
                 {(() => {
                   const normalizedOrders = normalizeShiftOrders(shiftOrders, division, workerCount);
                   const rows = [
-                    ['N','N근무','#60a5fa'],
-                    ['A','A근무','#86efac'],
-                    ['D','D근무','#fbbf24']
+                    ['N','N근무','var(--blue)'],
+                    ['A','A근무','var(--success)'],
+                    ['D','D근무','var(--patrol-text)']
                   ];
                   return rows.map(([sh,label,color]) => {
                     const order = normalizedOrders[sh] || getIdentityShiftOrders(workerCount)[sh];
-                    return <div key={sh} style={{ background:'#111827', border:'1px solid #334155', borderRadius:8, padding:6 }}>
+                    return <div key={sh} style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:12, padding:6 }}>
                       <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:6, marginBottom:5 }}>
-                        <div style={{ fontSize:10, fontWeight:950, color }}>{label}</div>
-                        <button disabled={!cOrderEditMode} onClick={()=>rotateShiftOrder(sh)} style={{ ...buttonBase, background:cOrderEditMode?'#2563eb':'#334155', opacity:cOrderEditMode?1:.45, padding:'4px 6px', fontSize:10 }}>↻ 회전</button>
+                        <div style={{ fontSize:10, fontWeight:700, color }}>{label}</div>
+                        <button disabled={!cOrderEditMode} onClick={()=>rotateShiftOrder(sh)} style={{ ...buttonBase, background:cOrderEditMode?'var(--accent)':'var(--line)', opacity:cOrderEditMode?1:.45, padding:'4px 6px', fontSize:10 }}>↻ 회전</button>
                       </div>
                       <div onPointerMove={e=>handleShiftOrderMove(e, sh)} onPointerUp={endShiftOrderDrag} onPointerCancel={endShiftOrderDrag} style={{ display:'flex', gap:5, overflowX:'auto', paddingBottom:2 }}>
-                        {order.map((nameIdx, idx) => <div key={`${sh}-${nameIdx}-${idx}`} data-order-card="true" onPointerDown={e=>startShiftOrderDrag(e, sh, idx)} style={{ minWidth:50, flex:'0 0 auto', textAlign:'center', padding:'5px 7px', borderRadius:999, background:draggingOrder?.shift===sh && draggingOrder?.idx===idx ? '#334155' : '#1e293b', border:cOrderEditMode?'1px solid #f59e0b':'1px solid #475569', cursor:cOrderEditMode?'grab':'default', touchAction:'none', userSelect:'none', fontSize:10, fontWeight:950 }}>
-                          <span style={{ marginRight:3, color:cOrderEditMode?'#fbbf24':'#64748b', fontSize:9 }}>{cOrderEditMode?'↔':''}</span>{names[nameIdx] || inputNames[nameIdx] || `근무자${nameIdx+1}`}
+                        {order.map((nameIdx, idx) => <div key={`${sh}-${nameIdx}-${idx}`} data-order-card="true" onPointerDown={e=>startShiftOrderDrag(e, sh, idx)} style={{ minWidth:50, flex:'0 0 auto', textAlign:'center', padding:'5px 7px', borderRadius:999, background:draggingOrder?.shift===sh && draggingOrder?.idx===idx ? 'var(--line)' : 'var(--elevated)', border:cOrderEditMode?'1px solid var(--patrol-text)':'1px solid var(--muted)', cursor:cOrderEditMode?'grab':'default', touchAction:'none', userSelect:'none', fontSize:10, fontWeight:700 }}>
+                          <span style={{ marginRight:3, color:cOrderEditMode?'var(--patrol-text)':'var(--muted)', fontSize:9 }}>{cOrderEditMode?'↔':''}</span>{names[nameIdx] || inputNames[nameIdx] || `근무자${nameIdx+1}`}
                         </div>)}
                       </div>
                     </div>;
@@ -1697,146 +1671,139 @@ export default function LegacyPlacement({initialBand,initialDivision,initialYear
           </div>}
         </div>
 
-        <div style={{ background:'#1e293b', border:'1px solid #334155', borderRadius:14, overflow:'hidden' }}>
-          <div style={{ background:'#0f172a', padding:'11px 14px', borderBottom:'1px solid #334155', display:'flex', justifyContent:'space-between', alignItems:'center' }}>
-            <span style={{ fontWeight:900, fontSize:16 }}>{selectedYear}년 {selectedMonth}월 {band} {division}</span>
-            <span style={{ fontSize:11, color:'#94a3b8' }}>🚔 순찰자 · 🔴 주말/공휴일</span>
-          </div>
-          <div style={{ display:'grid', gridTemplateColumns:gridCols, background:'#0f172a', borderBottom:'1px solid #334155', padding:'0 10px' }}>
-            {['일/요일','근무',...visiblePositionLabels].map(h => <div key={h} style={{ padding:'8px 4px', fontSize:11, fontWeight:800, color:'#94a3b8', textAlign:'center' }}>{h}</div>)}
-          </div>
-          {schedule.map((day, idx) => {
-            const isToday = day.day === todayDay;
-            const textColor = day.isRed ? '#ef4444' : '#cbd5e1';
-            return <div data-legacy-day={day.day} key={day.day} style={{ display:'grid', gridTemplateColumns:gridCols, borderBottom:idx<schedule.length-1?'1px solid #1e293b':'none', background:isToday?'rgba(37,99,235,.16)':idx%2?'#172032':'transparent', padding:'0 10px', outline:isToday?'2px solid #3b82f6':'none', outlineOffset:-1 }}>
-              <div style={{ padding:'9px 4px', display:'flex', alignItems:'center', gap:4 }}><span style={{ fontWeight:900, color:textColor }}>{day.day}</span><span style={{ color:textColor }}>({day.dow})</span>{day.holiday && <span style={{ color:'#ef4444', fontSize:10 }}>★</span>}</div>
-              <div style={{ padding:'9px 2px', textAlign:'center' }}>{day.shift !== '휴' ? <span style={{ background:SHIFT_COLORS[day.shift].bg, color:'#fff', borderRadius:5, padding:'2px 7px', fontSize:11, fontWeight:900 }}>{day.shift}</span> : <span style={{ fontSize:11, color:'#475569' }}>휴</span>}</div>
-              {visiblePositionLabels.map(label => {
-                const key = getPositionKeyByLabel(label);
-                const patrol = getPatrolInfo(day, label);
-                return <div key={label} style={{ padding:'9px 4px', fontSize:12, fontWeight:patrol?950:700, color:day.assignment?(patrol?'#fde047':'#f1f5f9'):'#334155', textAlign:'center', background:patrol?'rgba(250,204,21,.16)':'transparent', borderRadius:6, boxShadow:patrol?'inset 0 0 0 1px rgba(250,204,21,.45)':'none' }}>{day.assignment ? <>{day.assignment[key]}{patrol && <span style={{ marginLeft:3 }}>{patrol.mark}</span>}</> : ''}</div>;
-              })}
+        <section className="monthly-placement" aria-label="월별 근무배치표">
+          <div className="monthly-placement-heading"><div><strong>{selectedYear}년 {selectedMonth}월</strong><span>{band} · {division}</span></div><small><i className="patrol-key"/>순찰 근무</small></div>
+          <div className="monthly-placement-columns" style={{gridTemplateColumns:gridCols}}>{['날짜','근무',...visiblePositionLabels].map(h=><div key={h}>{h}</div>)}</div>
+          {schedule.map(day=>{
+            const isToday=day.day===todayDay;
+            const dow=new Date(selectedYear,selectedMonth-1,day.day).getDay();
+            const dateColor=day.holiday||dow===0?'red':dow===6?'blue':'';
+            const shiftColor=shiftColors?.[day.shift]||window.WorkCalendar.COLORS[day.shift];
+            return <div data-legacy-day={day.day} key={day.day} className={`monthly-placement-row ${isToday?'today-row':''}`} style={{gridTemplateColumns:gridCols}}>
+              <div className={`placement-date ${dateColor}`}><strong>{day.day}{isToday&&<i/>}</strong><small>{day.dow}{day.holiday?' · 공휴일':''}</small></div>
+              <div className="placement-shift"><span style={{'--shift':shiftColor}}>{day.shift}</span></div>
+              {visiblePositionLabels.map(label=>{const key=getPositionKeyByLabel(label);const patrol=getPatrolInfo(day,label);return <div key={label} className={`placement-worker ${patrol?'is-patrol':''}`} title={day.assignment?`${day.assignment[key]}${patrol?' · 순찰':''}`:''}>{day.assignment&&<><span>{day.assignment[key]}</span>{patrol&&<small aria-label="순찰">{patrol.mark}</small>}</>}</div>})}
             </div>;
           })}
-        </div>
+        </section>
 
         </>}
         {pageMode==='calendar' && <div style={{display:'grid',gap:10}}>
-          <div style={{display:'flex',gap:6,background:'rgba(15,23,42,.92)',border:'1px solid #334155',borderRadius:14,padding:4,boxShadow:'0 12px 30px rgba(0,0,0,.22)'}}>
-            <button onClick={()=>setCalendarMode('personal')} style={{...buttonBase,flex:1,padding:'10px 8px',borderRadius:10,background:calendarMode==='personal'?'linear-gradient(135deg,#2563eb,#4f46e5)':'transparent'}}>{calendarBand} 달력</button>
-            <button onClick={()=>setCalendarMode('all')} style={{...buttonBase,flex:1,padding:'10px 8px',borderRadius:10,background:calendarMode==='all'?'linear-gradient(135deg,#2563eb,#4f46e5)':'transparent'}}>전체 교대달력</button>
+          <div style={{display:'flex',gap:6,background:'rgba(15,23,42,.92)',border:'1px solid var(--line)',borderRadius:20,padding:4,boxShadow:'0 12px 30px rgba(0,0,0,.22)'}}>
+            <button onClick={()=>setCalendarMode('personal')} style={{...buttonBase,flex:1,padding:'10px 8px',borderRadius:14,background:calendarMode==='personal'?'var(--accent)':'transparent'}}>{calendarBand} 달력</button>
+            <button onClick={()=>setCalendarMode('all')} style={{...buttonBase,flex:1,padding:'10px 8px',borderRadius:14,background:calendarMode==='all'?'var(--accent)':'transparent'}}>전체 교대달력</button>
           </div>
-          <div style={{background:'#111827',border:'1px solid #334155',borderRadius:18,overflow:'hidden',boxShadow:'0 18px 42px rgba(0,0,0,.25)'}}>
-            <div style={{padding:'13px 14px',background:'linear-gradient(135deg,#0f172a,#172554)',borderBottom:'1px solid #334155',display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><strong>{selectedYear}년 {selectedMonth}월 · {shiftSystemLabel}</strong><span style={{fontSize:11,color:'#93c5fd',fontWeight:900}}>{calendarMode==='personal'?calendarBand:'A/B/C/D반'}</span></div>
+          <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:18,overflow:'hidden',boxShadow:'0 18px 42px rgba(0,0,0,.25)'}}>
+            <div style={{padding:'13px 14px',background:'var(--surface)',borderBottom:'1px solid var(--line)',display:'flex',justifyContent:'space-between',alignItems:'center',gap:8}}><strong>{selectedYear}년 {selectedMonth}월 · {shiftSystemLabel}</strong><span style={{fontSize:11,color:'var(--accent)',fontWeight:700}}>{calendarMode==='personal'?calendarBand:'A/B/C/D반'}</span></div>
             {calendarMode==='personal'?<div style={{display:'grid',gridTemplateColumns:'repeat(7,minmax(0,1fr))'}}>
-              {['일','월','화','수','목','금','토'].map((d,i)=><div key={d} style={{padding:'9px 2px',textAlign:'center',color:i===0?'#f87171':i===6?'#60a5fa':'#94a3b8',fontSize:12,fontWeight:950,borderBottom:'1px solid #334155'}}>{d}</div>)}
-              {Array.from({length:new Date(selectedYear,selectedMonth-1,1).getDay()},(_,i)=><div key={'e'+i} style={{minHeight:70,borderBottom:'1px solid #1e293b',borderRight:'1px solid #1e293b',background:'#0b1220'}}/>)}
-              {calendarDays.map(day=>{const sh=getShiftForDate(selectedYear,selectedMonth,day,division,calendarBand);const dow=new Date(selectedYear,selectedMonth-1,day).getDay();const red=isKoreanHoliday(selectedYear,selectedMonth,day)||dow===0;const memoKey=dateKey(selectedYear,selectedMonth,day);const hasMemo=Boolean(personalMemos[memoKey]);const badge={N:{bg:'#312e81',fg:'#c7d2fe',bd:'#6366f1'},A:{bg:'#78350f',fg:'#fde68a',bd:'#f59e0b'},D:{bg:'#164e63',fg:'#a5f3fc',bd:'#06b6d4'},'주':{bg:'#064e3b',fg:'#a7f3d0',bd:'#10b981'},'야':{bg:'#1e3a8a',fg:'#bfdbfe',bd:'#3b82f6'},'비':{bg:'#334155',fg:'#e2e8f0',bd:'#64748b'},'휴':{bg:'#4c0519',fg:'#fecdd3',bd:'#f43f5e'}}[formatShiftShort(sh)]||{bg:'#1e293b',fg:'#f8fafc',bd:'#475569'};return <button key={day} onClick={()=>openPersonalMemo(day)} style={{appearance:'none',color:'inherit',textAlign:'left',minWidth:0,minHeight:70,padding:'6px 4px',border:'none',borderBottom:'1px solid #1e293b',borderRight:'1px solid #1e293b',background:day===todayDay?'linear-gradient(180deg,rgba(37,99,235,.28),rgba(37,99,235,.10))':'transparent',position:'relative'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><span style={{fontSize:11,color:red?'#f87171':dow===6?'#60a5fa':'#94a3b8',fontWeight:950}}>{day}</span>{hasMemo&&<span title="메모 있음" style={{width:6,height:6,borderRadius:999,background:'#fbbf24',boxShadow:'0 0 0 2px rgba(251,191,36,.15)'}}/>}</div><div style={{display:'flex',justifyContent:'center',marginTop:7}}><span style={{minWidth:30,textAlign:'center',padding:'5px 7px',borderRadius:999,background:badge.bg,color:badge.fg,border:`1px solid ${badge.bd}`,fontSize:14,fontWeight:950,boxShadow:'0 5px 14px rgba(0,0,0,.22)'}}>{formatShiftShort(sh)}</span></div></button>})}
+              {['일','월','화','수','목','금','토'].map((d,i)=><div key={d} style={{padding:'9px 2px',textAlign:'center',color:i===0?'var(--red)':i===6?'var(--blue)':'var(--muted)',fontSize:12,fontWeight:700,borderBottom:'1px solid var(--line)'}}>{d}</div>)}
+              {Array.from({length:new Date(selectedYear,selectedMonth-1,1).getDay()},(_,i)=><div key={'e'+i} style={{minHeight:70,borderBottom:'1px solid var(--elevated)',borderRight:'1px solid var(--elevated)',background:'#0b1220'}}/>)}
+              {calendarDays.map(day=>{const sh=getShiftForDate(selectedYear,selectedMonth,day,division,calendarBand);const dow=new Date(selectedYear,selectedMonth-1,day).getDay();const red=isKoreanHoliday(selectedYear,selectedMonth,day)||dow===0;const memoKey=dateKey(selectedYear,selectedMonth,day);const hasMemo=Boolean(personalMemos[memoKey]);const badge={N:{bg:'#312e81',fg:'#c7d2fe',bd:'#6366f1'},A:{bg:'#78350f',fg:'#fde68a',bd:'var(--patrol-text)'},D:{bg:'#164e63',fg:'#a5f3fc',bd:'#06b6d4'},'주':{bg:'#064e3b',fg:'#a7f3d0',bd:'#10b981'},'야':{bg:'#1e3a8a',fg:'#bfdbfe',bd:'#3b82f6'},'비':{bg:'var(--line)',fg:'var(--text)',bd:'var(--muted)'},'휴':{bg:'#4c0519',fg:'#fecdd3',bd:'#f43f5e'}}[formatShiftShort(sh)]||{bg:'var(--elevated)',fg:'var(--text)',bd:'var(--muted)'};return <button key={day} onClick={()=>openPersonalMemo(day)} style={{appearance:'none',color:'inherit',textAlign:'left',minWidth:0,minHeight:70,padding:'6px 4px',border:'none',borderBottom:'1px solid var(--elevated)',borderRight:'1px solid var(--elevated)',background:day===todayDay?'linear-gradient(180deg,rgba(37,99,235,.28),rgba(37,99,235,.10))':'transparent',position:'relative'}}><div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}><span style={{fontSize:11,color:red?'var(--red)':dow===6?'var(--blue)':'var(--muted)',fontWeight:700}}>{day}</span>{hasMemo&&<span title="메모 있음" style={{width:6,height:6,borderRadius:999,background:'var(--patrol-text)',boxShadow:'0 0 0 2px rgba(251,191,36,.15)'}}/>}</div><div style={{display:'flex',justifyContent:'center',marginTop:7}}><span style={{minWidth:30,textAlign:'center',padding:'5px 7px',borderRadius:999,background:badge.bg,color:badge.fg,border:`1px solid ${badge.bd}`,fontSize:14,fontWeight:700,boxShadow:'0 5px 14px rgba(0,0,0,.22)'}}>{formatShiftShort(sh)}</span></div></button>})}
             </div>:<div style={{width:'100%',overflow:'hidden'}}>
-              <div style={{display:'grid',gridTemplateColumns:'52px repeat(4,minmax(0,1fr))',background:'#0f172a',borderBottom:'1px solid #334155'}}>{['날짜',...EMPLOYEE_BANDS].map(h=><div key={h} style={{padding:'9px 1px',textAlign:'center',fontSize:11,fontWeight:950,color:'#cbd5e1'}}>{h}</div>)}</div>
-              {calendarDays.map(day=>{const dow=new Date(selectedYear,selectedMonth-1,day).getDay();const red=isKoreanHoliday(selectedYear,selectedMonth,day)||dow===0;return <div key={day} style={{display:'grid',gridTemplateColumns:'52px repeat(4,minmax(0,1fr))',borderBottom:'1px solid #1e293b',background:day===todayDay?'rgba(37,99,235,.16)':day%2?'#172032':'transparent'}}><div style={{padding:'8px 1px',textAlign:'center',fontSize:11,fontWeight:950,color:red?'#f87171':dow===6?'#60a5fa':'#cbd5e1'}}>{day}<span style={{fontSize:9,color:'#64748b'}}>({DOW_KR[dow]})</span></div>{EMPLOYEE_BANDS.map(b=>{const sh=formatShiftShort(getShiftForDate(selectedYear,selectedMonth,day,division,b));const badge={N:{bg:'#312e81',fg:'#c7d2fe',bd:'#6366f1'},A:{bg:'#78350f',fg:'#fde68a',bd:'#f59e0b'},D:{bg:'#164e63',fg:'#a5f3fc',bd:'#06b6d4'},'주':{bg:'#064e3b',fg:'#a7f3d0',bd:'#10b981'},'야':{bg:'#1e3a8a',fg:'#bfdbfe',bd:'#3b82f6'},'비':{bg:'#334155',fg:'#e2e8f0',bd:'#64748b'},'휴':{bg:'#4c0519',fg:'#fecdd3',bd:'#f43f5e'}}[sh]||{bg:'#1e293b',fg:'#f8fafc',bd:'#475569'};return <div key={b} style={{padding:'6px 1px',display:'flex',alignItems:'center',justifyContent:'center',minWidth:0}}><span style={{width:30,textAlign:'center',padding:'4px 0',borderRadius:999,background:badge.bg,color:badge.fg,border:`1px solid ${badge.bd}`,fontSize:12,fontWeight:950}}>{sh}</span></div>})}</div>})}
+              <div style={{display:'grid',gridTemplateColumns:'52px repeat(4,minmax(0,1fr))',background:'var(--bg)',borderBottom:'1px solid var(--line)'}}>{['날짜',...EMPLOYEE_BANDS].map(h=><div key={h} style={{padding:'9px 1px',textAlign:'center',fontSize:11,fontWeight:700,color:'var(--text)'}}>{h}</div>)}</div>
+              {calendarDays.map(day=>{const dow=new Date(selectedYear,selectedMonth-1,day).getDay();const red=isKoreanHoliday(selectedYear,selectedMonth,day)||dow===0;return <div key={day} style={{display:'grid',gridTemplateColumns:'52px repeat(4,minmax(0,1fr))',borderBottom:'1px solid var(--elevated)',background:day===todayDay?'rgba(37,99,235,.16)':day%2?'var(--row-alt)':'transparent'}}><div style={{padding:'8px 1px',textAlign:'center',fontSize:11,fontWeight:700,color:red?'var(--red)':dow===6?'var(--blue)':'var(--text)'}}>{day}<span style={{fontSize:9,color:'var(--muted)'}}>({DOW_KR[dow]})</span></div>{EMPLOYEE_BANDS.map(b=>{const sh=formatShiftShort(getShiftForDate(selectedYear,selectedMonth,day,division,b));const badge={N:{bg:'#312e81',fg:'#c7d2fe',bd:'#6366f1'},A:{bg:'#78350f',fg:'#fde68a',bd:'var(--patrol-text)'},D:{bg:'#164e63',fg:'#a5f3fc',bd:'#06b6d4'},'주':{bg:'#064e3b',fg:'#a7f3d0',bd:'#10b981'},'야':{bg:'#1e3a8a',fg:'#bfdbfe',bd:'#3b82f6'},'비':{bg:'var(--line)',fg:'var(--text)',bd:'var(--muted)'},'휴':{bg:'#4c0519',fg:'#fecdd3',bd:'#f43f5e'}}[sh]||{bg:'var(--elevated)',fg:'var(--text)',bd:'var(--muted)'};return <div key={b} style={{padding:'6px 1px',display:'flex',alignItems:'center',justifyContent:'center',minWidth:0}}><span style={{width:30,textAlign:'center',padding:'4px 0',borderRadius:999,background:badge.bg,color:badge.fg,border:`1px solid ${badge.bd}`,fontSize:12,fontWeight:700}}>{sh}</span></div>})}</div>})}
             </div>}
           </div>
-          {calendarMode==='personal'&&<div style={{fontSize:11,color:'#94a3b8',textAlign:'center'}}>날짜를 누르면 개인 메모를 작성할 수 있습니다. 메모는 이 기기에만 저장됩니다.</div>}
+          {calendarMode==='personal'&&<div style={{fontSize:11,color:'var(--muted)',textAlign:'center'}}>날짜를 누르면 개인 메모를 작성할 수 있습니다. 메모는 이 기기에만 저장됩니다.</div>}
         </div>}
 
-        <div style={{ marginTop:8, fontSize:11, color:'#86efac', textAlign:'center', background:'#052e16', border:'1px solid #14532d', borderRadius:8, padding:'7px 12px' }}>💾 이 기기에 저장 · {syncStatus}</div>
-        {undoVisible && undoSnapshot && <button onClick={()=>restoreCore(undoSnapshot)} style={{ ...buttonBase, marginTop:8, width:'100%', background:'#7c2d12', padding:'8px 10px', fontSize:12 }}>↩ 실행 취소</button>}
-        <div style={{ marginTop:22, paddingTop:18, borderTop:'1px solid #334155', textAlign:'center', color:'#94a3b8', fontWeight:800 }}>Made by Hyungdai<br/><span style={{ color:'#f8fafc', fontSize:24, fontWeight:950 }}>SEUL-POLICE</span></div>
+        <div className="placement-save-caption">{dirtyStatus?'저장하지 않은 변경 사항이 있어요':`이 기기에 저장 · ${syncStatus}`}</div>
+        {undoVisible&&undoSnapshot&&<button className="secondary wide" onClick={()=>restoreCore(undoSnapshot)}>실행 취소</button>}
+        <footer className="placement-credit">Seul Police <span>· Made by Hyungdai</span></footer>
 
-        {savedToast && <div style={{ position:'fixed', left:'50%', bottom:22, transform:'translateX(-50%)', zIndex:1200, background:'#052e16', border:'1px solid #16a34a', color:'#dcfce7', borderRadius:999, padding:'9px 14px', fontSize:13, fontWeight:950, boxShadow:'0 10px 30px rgba(0,0,0,.35)' }}>🟢 저장완료</div>}
+        {savedToast && <div style={{ position:'fixed', left:'50%', bottom:22, transform:'translateX(-50%)', zIndex:1200, background:'var(--success-soft)', border:'1px solid var(--success)', color:'var(--success)', borderRadius:999, padding:'9px 14px', fontSize:13, fontWeight:700, boxShadow:'0 10px 30px rgba(0,0,0,.35)' }}>🟢 저장완료</div>}
 
         {memoDate && <div style={{position:'fixed',inset:0,zIndex:1100,background:'rgba(2,6,23,.82)',display:'flex',alignItems:'center',justifyContent:'center',padding:14}}>
-          <div style={{width:'min(400px,100%)',background:'#0f172a',border:'1px solid #334155',borderRadius:18,padding:14,boxShadow:'0 24px 80px rgba(0,0,0,.5)'}}>
-            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}><div><div style={{fontSize:18,fontWeight:950}}>개인 메모</div><div style={{fontSize:11,color:'#94a3b8',marginTop:2}}>{memoDate} · 이 기기에만 저장</div></div><button onClick={()=>setMemoDate('')} style={{...buttonBase,width:40,height:40,background:'#334155',fontSize:18}}>×</button></div>
+          <div style={{width:'min(400px,100%)',background:'var(--bg)',border:'1px solid var(--line)',borderRadius:18,padding:14,boxShadow:'0 24px 80px rgba(0,0,0,.5)'}}>
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginBottom:10}}><div><div style={{fontSize:18,fontWeight:700}}>개인 메모</div><div style={{fontSize:11,color:'var(--muted)',marginTop:2}}>{memoDate} · 이 기기에만 저장</div></div><button onClick={()=>setMemoDate('')} style={{...buttonBase,width:40,height:40,background:'var(--line)',fontSize:18}}>×</button></div>
             <textarea autoFocus value={memoDraft} onChange={e=>setMemoDraft(e.target.value)} placeholder="예: 연차, 약속, 교대 요청 등" style={{...selectStyle,width:'100%',minHeight:130,resize:'vertical',boxSizing:'border-box',lineHeight:1.5}}/>
-            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}><button onClick={()=>{setMemoDraft('');}} style={{...buttonBase,background:'#7f1d1d',padding:10}}>내용 지우기</button><button onClick={savePersonalMemo} style={{...buttonBase,background:'linear-gradient(135deg,#0ea5e9,#2563eb)',padding:10}}>메모 저장</button></div>
+            <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8,marginTop:10}}><button onClick={()=>{setMemoDraft('');}} style={{...buttonBase,background:'var(--danger-soft)',padding:10}}>내용 지우기</button><button onClick={savePersonalMemo} style={{...buttonBase,background:'var(--accent)', color:'var(--on-accent)',padding:10}}>메모 저장</button></div>
           </div>
         </div>}
 
         {settingsOpen && <div style={{ position:'fixed', inset:0, background:'rgba(2,6,23,.78)', zIndex:999, display:'flex', alignItems:'center', justifyContent:'center', padding:10 }}>
-          <div style={{ width:'min(430px,100%)', maxHeight:'86vh', overflow:'auto', background:'#0f172a', border:'1px solid #334155', borderRadius:18, padding:14, boxShadow:'0 20px 80px rgba(0,0,0,.45)' }}>
+          <div style={{ width:'min(430px,100%)', maxHeight:'86vh', overflow:'auto', background:'var(--bg)', border:'1px solid var(--line)', borderRadius:18, padding:14, boxShadow:'0 20px 80px rgba(0,0,0,.45)' }}>
             <div style={{ display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:12 }}>
-              <div style={{ fontSize:20, fontWeight:950 }}>설정</div>
-              <button onClick={()=>setSettingsOpen(false)} style={{ ...buttonBase, background:'#334155', width:44, height:44, fontSize:20 }}>×</button>
+              <div style={{ fontSize:20, fontWeight:700 }}>설정</div>
+              <button onClick={()=>setSettingsOpen(false)} style={{ ...buttonBase, background:'var(--line)', width:44, height:44, fontSize:20 }}>×</button>
             </div>
             <div style={{ display:'flex', gap:8, marginBottom:14, overflowX:'auto', paddingBottom:2 }}>
-              <button onClick={()=>setSettingsTab('personal')} style={{ ...buttonBase, background:settingsTab==='personal'?'#2563eb':'#1e293b', padding:'9px 13px', whiteSpace:'nowrap' }}>개인설정</button>
-              <button onClick={()=>setSettingsTab('advanced')} style={{ ...buttonBase, background:settingsTab==='advanced'?'#2563eb':'#1e293b', padding:'9px 13px', whiteSpace:'nowrap' }}>반별 고급설정</button>
-              <button onClick={()=>setSettingsTab('admin')} style={{ ...buttonBase, background:settingsTab==='admin'?'#2563eb':'#1e293b', padding:'9px 13px', whiteSpace:'nowrap' }}>관리자설정</button>
+              <button onClick={()=>setSettingsTab('personal')} style={{ ...buttonBase, background:settingsTab==='personal'?'var(--accent)':'var(--elevated)', padding:'9px 13px', whiteSpace:'nowrap' }}>개인설정</button>
+              <button onClick={()=>setSettingsTab('advanced')} style={{ ...buttonBase, background:settingsTab==='advanced'?'var(--accent)':'var(--elevated)', padding:'9px 13px', whiteSpace:'nowrap' }}>반별 고급설정</button>
+              <button onClick={()=>setSettingsTab('admin')} style={{ ...buttonBase, background:settingsTab==='admin'?'var(--accent)':'var(--elevated)', padding:'9px 13px', whiteSpace:'nowrap' }}>관리자설정</button>
             </div>
 
             {settingsTab === 'personal' && <div style={{ display:'grid', gap:12 }}>
-              <label style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>나의 반</label>
+              <label style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>나의 반</label>
               <select value={personalBand} onChange={e=>{ setPersonalBand(e.target.value); setPersonalName(''); }} style={selectStyle}>{EMPLOYEE_BANDS.map(b=><option key={b}>{b}</option>)}</select>
-              <label style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>이름</label>
+              <label style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>이름</label>
               <select value={personalName} onChange={e=>setPersonalName(e.target.value)} style={selectStyle}>
                 <option value="">선택 안 함</option>
                 {activeEmployeeList.filter(emp=>emp.band===personalBand).map(emp=><option key={emp.id} value={emp.name}>{emp.name}</option>)}
               </select>
-              <label style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>나의 근무지</label>
+              <label style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>나의 근무지</label>
               <select value={personalDivision} onChange={e=>setPersonalDivision(e.target.value)} style={selectStyle}>{['1발전','2발전'].map(d=><option key={d}>{d}</option>)}</select>
-              <label style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>사이트 접속 시 첫 화면</label>
+              <label style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>사이트 접속 시 첫 화면</label>
               <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:8}}>
-                <button onClick={()=>setPersonalStartPage('home')} style={{...buttonBase,padding:'10px 8px',background:personalStartPage==='home'?'#2563eb':'#1e293b',border:'1px solid #334155'}}>🏠 홈</button>
-                <button onClick={()=>setPersonalStartPage('calendar')} style={{...buttonBase,padding:'10px 8px',background:personalStartPage==='calendar'?'#2563eb':'#1e293b',border:'1px solid #334155'}}>📅 교대달력</button>
+                <button onClick={()=>setPersonalStartPage('home')} style={{...buttonBase,padding:'10px 8px',background:personalStartPage==='home'?'var(--accent)':'var(--elevated)',border:'1px solid var(--line)'}}>🏠 홈</button>
+                <button onClick={()=>setPersonalStartPage('calendar')} style={{...buttonBase,padding:'10px 8px',background:personalStartPage==='calendar'?'var(--accent)':'var(--elevated)',border:'1px solid var(--line)'}}>📅 교대달력</button>
               </div>
-              <button onClick={savePersonalSettings} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'11px 14px' }}>개인설정 저장</button>
+              <button onClick={savePersonalSettings} style={{ ...buttonBase, background:'var(--accent)', color:'var(--on-accent)', padding:'11px 14px' }}>개인설정 저장</button>
             </div>}
 
             {settingsTab === 'advanced' && <div style={{ display:'grid', gap:12 }}>
-              <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:12, padding:12 }}>
-                <label style={{ fontSize:12, color:'#94a3b8', fontWeight:900 }}>반 선택</label>
+              <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:18, padding:12 }}>
+                <label style={{ fontSize:12, color:'var(--muted)', fontWeight:700 }}>반 선택</label>
                 <select value={advancedBand} onChange={e=>setAdvancedBand(e.target.value)} style={{ ...selectStyle, width:'100%', marginTop:7 }}>{EMPLOYEE_BANDS.map(b=><option key={b}>{b}</option>)}</select>
                 <div style={{ display:'grid', gap:10, marginTop:12 }}>
-                  <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'10px 12px', fontSize:13, fontWeight:950 }}>
+                  <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'10px 12px', fontSize:13, fontWeight:700 }}>
                     <span>근무지순서 사용</span>
                     <input type="checkbox" checked={Boolean((advancedSettings[advancedBand] || defaultAdvancedSettings[advancedBand])?.positionOrderEnabled)} onChange={e=>updateAdvancedSetting(advancedBand, 'positionOrderEnabled', e.target.checked)} />
                   </label>
-                  <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'10px 12px', fontSize:13, fontWeight:950 }}>
+                  <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:10, background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'10px 12px', fontSize:13, fontWeight:700 }}>
                     <span>근무별순서 사용</span>
                     <input type="checkbox" checked={Boolean((advancedSettings[advancedBand] || defaultAdvancedSettings[advancedBand])?.shiftOrderEnabled)} onChange={e=>updateAdvancedSetting(advancedBand, 'shiftOrderEnabled', e.target.checked)} />
                   </label>
                 </div>
-                <div style={{ marginTop:10, fontSize:11, color:'#94a3b8', lineHeight:1.5 }}>ON/OFF는 이 기기 설정에 저장됩니다. 현재 선택한 반 화면에서 바로 반영돼요.</div>
+                <div style={{ marginTop:10, fontSize:11, color:'var(--muted)', lineHeight:1.5 }}>ON/OFF는 이 기기 설정에 저장됩니다. 현재 선택한 반 화면에서 바로 반영돼요.</div>
               </div>
             </div>}
 
             {settingsTab === 'admin' && <div>
               {!isAdminMode ? <div style={{ display:'grid', gap:10 }}>
-                {!adminAuthLoaded ? <div style={{ background:'#0f172a', border:'1px solid #334155', borderRadius:12, padding:12, color:'#cbd5e1', fontSize:13, fontWeight:900 }}>관리자 암호 정보를 불러오는 중...</div> : adminAuthStatus !== 'online' && !adminAuth?.password ? <div style={{display:'grid',gap:10,background:'#0f172a',border:'1px solid #92400e',borderRadius:14,padding:12}}>
-                  <div style={{fontSize:14,fontWeight:950,color:'#fde68a'}}>기기 저장소 연결을 확인해주세요</div>
-                  <div style={{fontSize:11,color:'#cbd5e1',lineHeight:1.55}}>관리자 암호를 불러오지 못했지만 로딩 화면에 계속 멈추지는 않도록 처리했습니다. 인터넷 연결을 확인한 뒤 다시 불러오세요.</div>
+                {!adminAuthLoaded ? <div style={{ background:'var(--bg)', border:'1px solid var(--line)', borderRadius:18, padding:12, color:'var(--text)', fontSize:13, fontWeight:700 }}>관리자 암호 정보를 불러오는 중...</div> : adminAuthStatus !== 'online' && !adminAuth?.password ? <div style={{display:'grid',gap:10,background:'var(--bg)',border:'1px solid #92400e',borderRadius:20,padding:12}}>
+                  <div style={{fontSize:14,fontWeight:700,color:'#fde68a'}}>기기 저장소 연결을 확인해주세요</div>
+                  <div style={{fontSize:11,color:'var(--text)',lineHeight:1.55}}>관리자 암호를 불러오지 못했지만 로딩 화면에 계속 멈추지는 않도록 처리했습니다. 인터넷 연결을 확인한 뒤 다시 불러오세요.</div>
                   <button onClick={()=>window.location.reload()} style={{...buttonBase,background:'#92400e',padding:'11px 12px',width:'100%'}}>다시 불러오기</button>
-                </div> : !adminAuth?.password ? <div style={{ display:'grid', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:14, padding:12 }}>
-                  <div style={{ fontSize:16, fontWeight:950, color:'#f8fafc' }}>관리자 암호 최초 설정</div>
-                  <div style={{ fontSize:11, color:'#94a3b8', lineHeight:1.5 }}>처음 한 번만 숫자 4~6자리 암호를 설정해주세요. 이후 관리자설정은 이 암호로 들어갑니다.</div>
+                </div> : !adminAuth?.password ? <div style={{ display:'grid', gap:10, background:'var(--bg)', border:'1px solid var(--line)', borderRadius:20, padding:12 }}>
+                  <div style={{ fontSize:16, fontWeight:700, color:'var(--text)' }}>관리자 암호 최초 설정</div>
+                  <div style={{ fontSize:11, color:'var(--muted)', lineHeight:1.5 }}>처음 한 번만 숫자 4~6자리 암호를 설정해주세요. 이후 관리자설정은 이 암호로 들어갑니다.</div>
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="new-password" value={adminNewCode} onChange={e=>setAdminNewCode(cleanAdminCode(e.target.value))} placeholder="새 암호 4~6자리" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="new-password" value={adminNewCodeConfirm} onChange={e=>setAdminNewCodeConfirm(cleanAdminCode(e.target.value))} onKeyDown={e=>e.key==='Enter'&&handleAdminPasswordSetup()} placeholder="새 암호 확인" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
-                  <button onClick={handleAdminPasswordSetup} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'12px 13px', width:'100%' }}>관리자 암호 설정</button>
+                  <button onClick={handleAdminPasswordSetup} style={{ ...buttonBase, background:'var(--accent)', color:'var(--on-accent)', padding:'12px 13px', width:'100%' }}>관리자 암호 설정</button>
                 </div> : <>
-                  {adminAuthStatus === 'cached' && <div style={{background:'#422006',border:'1px solid #92400e',borderRadius:10,padding:'8px 10px',color:'#fde68a',fontSize:11,fontWeight:850,lineHeight:1.45}}>현재 기기 저장소 연결이 불안정해 이 기기에 저장된 관리자 암호로 접속합니다.</div>}
+                  {adminAuthStatus === 'cached' && <div style={{background:'#422006',border:'1px solid #92400e',borderRadius:14,padding:'8px 10px',color:'#fde68a',fontSize:11,fontWeight:600,lineHeight:1.45}}>현재 기기 저장소 연결이 불안정해 이 기기에 저장된 관리자 암호로 접속합니다.</div>}
                   <input type="password" inputMode="numeric" pattern="[0-9]*" autoComplete="current-password" value={adminCodeInput} onChange={e=>setAdminCodeInput(cleanAdminCode(e.target.value))} onKeyDown={e=>e.key==='Enter'&&handleAdminLogin()} placeholder="관리자 암호" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
-                  <button onClick={handleAdminLogin} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'12px 13px', width:'100%' }}>관리자설정 열기</button>
+                  <button onClick={handleAdminLogin} style={{ ...buttonBase, background:'var(--accent)', color:'var(--on-accent)', padding:'12px 13px', width:'100%' }}>관리자설정 열기</button>
                 </>}
               </div> : <div style={{ display:'grid', gap:10 }}>
-                <div style={{color:'#94a3b8',fontSize:11,fontWeight:850}}>모든 메뉴는 기본적으로 닫혀 있습니다.</div>
-                <div style={{background:'#111827',border:'1px solid #334155',borderRadius:14,overflow:'hidden'}}>
-                  <button onClick={()=>setAdminOpenSection(v=>v==='shift'?'':'shift')} style={{width:'100%',border:'none',background:'transparent',color:'#f8fafc',padding:12,display:'flex',justifyContent:'space-between',fontWeight:950}}><span>🔄 교대제 설정</span><span>{adminOpenSection==='shift'?'▼':'▶'}</span></button>
-                  {adminOpenSection==='shift'&&<div style={{padding:12,borderTop:'1px solid #334155',display:'grid',gap:10}}>
-                    {[['THREE_SHIFT','4조3교대'],['TWO_SHIFT_1','4조2교대(1주기)'],['TWO_SHIFT_2','4조2교대(2주기)']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center',gap:8,background:shiftSystem.type===value?'rgba(37,99,235,.2)':'#0f172a',border:'1px solid #334155',borderRadius:10,padding:10,fontWeight:900}}><input type="radio" name="shiftType" checked={shiftSystem.type===value} onChange={()=>setShiftSystem(v=>({...v,type:value,offsets:{'A반':0,'B반':value==='TWO_SHIFT_1'?1:2,'C반':value==='TWO_SHIFT_1'?2:4,'D반':value==='TWO_SHIFT_1'?3:6}}))}/>{label}</label>)}
-                    {shiftSystem.type!=='THREE_SHIFT'&&<div style={{display:'grid',gap:7}}><div style={{fontSize:11,color:'#94a3b8'}}>반별 시작 위치 밀고당기기</div>{EMPLOYEE_BANDS.map(b=><div key={b} style={{display:'grid',gridTemplateColumns:'48px 36px 1fr 36px',alignItems:'center',gap:6,background:'#0f172a',border:'1px solid #334155',borderRadius:10,padding:8}}><strong>{b}</strong><button onClick={()=>moveBandCycle(b,-1)} style={{...buttonBase,background:'#334155'}}>‹</button><div style={{textAlign:'center',fontSize:11,fontWeight:950}}>{(SHIFT_SYSTEM_PATTERNS[shiftSystem.type]||[]).map((x,i)=>i===Number(shiftSystem.offsets?.[b]||0)?`[${x}]`:x).join(' · ')}</div><button onClick={()=>moveBandCycle(b,1)} style={{...buttonBase,background:'#334155'}}>›</button></div>)}</div>}
-                    <div style={{fontSize:10,color:'#94a3b8'}}>1주기: 주-야-비-휴 / 2주기: 주-주-휴-야-야-비-휴-휴</div>
-                    <button onClick={saveShiftSystem} style={{...buttonBase,background:'linear-gradient(135deg,#0ea5e9,#2563eb)',padding:11}}>전체 달력에 적용·저장</button>
+                <div style={{color:'var(--muted)',fontSize:11,fontWeight:600}}>모든 메뉴는 기본적으로 닫혀 있습니다.</div>
+                <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:20,overflow:'hidden'}}>
+                  <button onClick={()=>setAdminOpenSection(v=>v==='shift'?'':'shift')} style={{width:'100%',border:'none',background:'transparent',color:'var(--text)',padding:12,display:'flex',justifyContent:'space-between',fontWeight:700}}><span>🔄 교대제 설정</span><span>{adminOpenSection==='shift'?'▼':'▶'}</span></button>
+                  {adminOpenSection==='shift'&&<div style={{padding:12,borderTop:'1px solid var(--line)',display:'grid',gap:10}}>
+                    {[['THREE_SHIFT','4조3교대'],['TWO_SHIFT_1','4조2교대(1주기)'],['TWO_SHIFT_2','4조2교대(2주기)']].map(([value,label])=><label key={value} style={{display:'flex',alignItems:'center',gap:8,background:shiftSystem.type===value?'rgba(37,99,235,.2)':'var(--bg)',border:'1px solid var(--line)',borderRadius:14,padding:10,fontWeight:700}}><input type="radio" name="shiftType" checked={shiftSystem.type===value} onChange={()=>setShiftSystem(v=>({...v,type:value,offsets:{'A반':0,'B반':value==='TWO_SHIFT_1'?1:2,'C반':value==='TWO_SHIFT_1'?2:4,'D반':value==='TWO_SHIFT_1'?3:6}}))}/>{label}</label>)}
+                    {shiftSystem.type!=='THREE_SHIFT'&&<div style={{display:'grid',gap:7}}><div style={{fontSize:11,color:'var(--muted)'}}>반별 시작 위치 밀고당기기</div>{EMPLOYEE_BANDS.map(b=><div key={b} style={{display:'grid',gridTemplateColumns:'48px 36px 1fr 36px',alignItems:'center',gap:6,background:'var(--bg)',border:'1px solid var(--line)',borderRadius:14,padding:8}}><strong>{b}</strong><button onClick={()=>moveBandCycle(b,-1)} style={{...buttonBase,background:'var(--line)'}}>‹</button><div style={{textAlign:'center',fontSize:11,fontWeight:700}}>{(SHIFT_SYSTEM_PATTERNS[shiftSystem.type]||[]).map((x,i)=>i===Number(shiftSystem.offsets?.[b]||0)?`[${x}]`:x).join(' · ')}</div><button onClick={()=>moveBandCycle(b,1)} style={{...buttonBase,background:'var(--line)'}}>›</button></div>)}</div>}
+                    <div style={{fontSize:10,color:'var(--muted)'}}>1주기: 주-야-비-휴 / 2주기: 주-주-휴-야-야-비-휴-휴</div>
+                    <button onClick={saveShiftSystem} style={{...buttonBase,background:'var(--accent)', color:'var(--on-accent)',padding:11}}>전체 달력에 적용·저장</button>
                   </div>}
                 </div>
-                <div style={{background:'#111827',border:'1px solid #334155',borderRadius:14,overflow:'hidden'}}>
-                  <button onClick={()=>setAdminOpenSection(v=>v==='holiday'?'':'holiday')} style={{width:'100%',border:'none',background:'transparent',color:'#f8fafc',padding:12,display:'flex',justifyContent:'space-between',fontWeight:950}}><span>📅 공휴일 관리</span><span>{adminOpenSection==='holiday'?'▼':'▶'}</span></button>
-                  {adminOpenSection==='holiday'&&<div style={{padding:12,borderTop:'1px solid #334155',display:'grid',gap:8}}><input type="date" value={holidayForm.date} onChange={e=>setHolidayForm(v=>({...v,date:e.target.value}))} style={{...selectStyle,width:'100%',boxSizing:'border-box'}}/><input value={holidayForm.name} onChange={e=>setHolidayForm(v=>({...v,name:e.target.value}))} placeholder="공휴일 이름" style={{...selectStyle,width:'100%',boxSizing:'border-box'}}/><button onClick={addCustomHoliday} style={{...buttonBase,background:'#2563eb',padding:10}}>공휴일 추가</button>{Object.entries(customHolidays).sort().map(([k,v])=><div key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,background:'#0f172a',border:'1px solid #334155',borderRadius:9,padding:'8px 10px'}}><span><b>{k}</b> · {v}</span><button onClick={()=>removeCustomHoliday(k)} style={{...buttonBase,background:'#7f1d1d',padding:'5px 8px'}}>삭제</button></div>)}</div>}
+                <div style={{background:'var(--surface)',border:'1px solid var(--line)',borderRadius:20,overflow:'hidden'}}>
+                  <button onClick={()=>setAdminOpenSection(v=>v==='holiday'?'':'holiday')} style={{width:'100%',border:'none',background:'transparent',color:'var(--text)',padding:12,display:'flex',justifyContent:'space-between',fontWeight:700}}><span>📅 공휴일 관리</span><span>{adminOpenSection==='holiday'?'▼':'▶'}</span></button>
+                  {adminOpenSection==='holiday'&&<div style={{padding:12,borderTop:'1px solid var(--line)',display:'grid',gap:8}}><input type="date" value={holidayForm.date} onChange={e=>setHolidayForm(v=>({...v,date:e.target.value}))} style={{...selectStyle,width:'100%',boxSizing:'border-box'}}/><input value={holidayForm.name} onChange={e=>setHolidayForm(v=>({...v,name:e.target.value}))} placeholder="공휴일 이름" style={{...selectStyle,width:'100%',boxSizing:'border-box'}}/><button onClick={addCustomHoliday} style={{...buttonBase,background:'var(--accent)', color:'var(--on-accent)',padding:10}}>공휴일 추가</button>{Object.entries(customHolidays).sort().map(([k,v])=><div key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:8,background:'var(--bg)',border:'1px solid var(--line)',borderRadius:12,padding:'8px 10px'}}><span><b>{k}</b> · {v}</span><button onClick={()=>removeCustomHoliday(k)} style={{...buttonBase,background:'var(--danger-soft)',padding:'5px 8px'}}>삭제</button></div>)}</div>}
                 </div>
-                <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, overflow:'hidden' }}>
-                  <div style={{ padding:'12px 12px', fontWeight:950, fontSize:16, borderBottom:'1px solid #334155' }}>👥 직원 DB 관리</div>
-                  <div style={{ margin:'10px 12px 0', fontSize:11, color:'#86efac', background:'#052e16', border:'1px solid #14532d', borderRadius:10, padding:'8px 10px', fontWeight:900 }}>
+                <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, overflow:'hidden' }}>
+                  <div style={{ padding:'12px 12px', fontWeight:700, fontSize:16, borderBottom:'1px solid var(--line)' }}>👥 직원 DB 관리</div>
+                  <div style={{ margin:'10px 12px 0', fontSize:11, color:'var(--success)', background:'var(--success-soft)', border:'1px solid var(--success-line)', borderRadius:14, padding:'8px 10px', fontWeight:700 }}>
                     🟢 기기 저장소 연결됨 · 직원DB {activeEmployeeList.length}명 동기화
                   </div>
                   <div style={{ padding:12, display:'grid', gap:8 }}>
@@ -1844,7 +1811,7 @@ export default function LegacyPlacement({initialBand,initialDivision,initialYear
                     <input value={employeeForm.outputName} onChange={e=>setEmployeeForm(f=>({...f,outputName:e.target.value}))} placeholder="출력이름 예: 태헌 / 진수A" style={{ ...selectStyle, width:'100%', boxSizing:'border-box' }} />
                     <div style={{ display:'grid', gridTemplateColumns:'1fr 92px', gap:8 }}>
                       <select value={employeeForm.band} onChange={e=>setEmployeeForm(f=>({...f,band:e.target.value}))} style={{ ...selectStyle, width:'100%' }}>{EMPLOYEE_BANDS.map(b=><option key={b}>{b}</option>)}</select>
-                      <button onClick={handleEmployeeAdd} style={{ ...buttonBase, background:'#059669', padding:'8px 10px' }}>추가</button>
+                      <button onClick={handleEmployeeAdd} style={{ ...buttonBase, background:'var(--success)', padding:'8px 10px' }}>추가</button>
                     </div>
                   </div>
                 </div>
@@ -1853,99 +1820,99 @@ export default function LegacyPlacement({initialBand,initialDivision,initialYear
                   {EMPLOYEE_BANDS.map(b => {
                     const activeCount = employeeList.filter(emp=>emp.band===b && emp.active).length;
                     const opened = adminBandOpen === b;
-                    return <div key={b} style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, overflow:'hidden' }}>
-                      <button onClick={()=>setAdminBandOpen(opened ? '' : b)} style={{ width:'100%', border:'none', background:'transparent', color:'#f8fafc', padding:'12px', display:'flex', alignItems:'center', justifyContent:'space-between', cursor:'pointer' }}>
-                        <span style={{ fontWeight:950 }}>{opened ? '▼' : '▶'} {b} <span style={{ color:'#94a3b8', fontSize:12 }}>({activeCount}명)</span></span>
-                        <span style={{ color:'#94a3b8', fontSize:12 }}>보기</span>
+                    return <div key={b} style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, overflow:'hidden' }}>
+                      <button onClick={()=>setAdminBandOpen(opened ? '' : b)} style={{ width:'100%', border:'none', background:'transparent', color:'var(--text)', padding:'12px', display:'flex', alignItems:'center', justifyContent:'space-between', cursor:'pointer' }}>
+                        <span style={{ fontWeight:700 }}>{opened ? '▼' : '▶'} {b} <span style={{ color:'var(--muted)', fontSize:12 }}>({activeCount}명)</span></span>
+                        <span style={{ color:'var(--muted)', fontSize:12 }}>보기</span>
                       </button>
-                      {opened && <div style={{ borderTop:'1px solid #334155', padding:10, display:'grid', gap:8 }}>
-                        <button onClick={()=>clearBandEmployees(b)} style={{ border:'none', borderRadius:9, background:'#7f1d1d', color:'#fecaca', padding:'9px 10px', fontSize:12, fontWeight:950, cursor:'pointer', width:'100%' }}>이 반 전체삭제</button>
-                        {employeeList.filter(emp=>emp.band===b && emp.active).map(emp => <div key={emp.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'9px 10px' }}>
+                      {opened && <div style={{ borderTop:'1px solid var(--line)', padding:10, display:'grid', gap:8 }}>
+                        <button onClick={()=>clearBandEmployees(b)} style={{ border:'none', borderRadius:12, background:'var(--danger-soft)', color:'#fecaca', padding:'9px 10px', fontSize:12, fontWeight:700, cursor:'pointer', width:'100%' }}>이 반 전체삭제</button>
+                        {employeeList.filter(emp=>emp.band===b && emp.active).map(emp => <div key={emp.id} style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'9px 10px' }}>
                           <div style={{ minWidth:0 }}>
-                            <div style={{ fontSize:16, fontWeight:950 }}>{getEmployeeDisplayName(emp)}</div>
-                            <div style={{ fontSize:11, color:'#64748b', fontWeight:800 }}>{emp.name}</div>
+                            <div style={{ fontSize:16, fontWeight:700 }}>{getEmployeeDisplayName(emp)}</div>
+                            <div style={{ fontSize:11, color:'var(--muted)', fontWeight:600 }}>{emp.name}</div>
                           </div>
-                          <button onClick={()=>deleteEmployee(emp.id)} style={{ border:'none', background:'#7f1d1d', color:'#fecaca', borderRadius:999, cursor:'pointer', fontWeight:950, width:30, height:30, flex:'0 0 auto' }}>×</button>
+                          <button onClick={()=>deleteEmployee(emp.id)} style={{ border:'none', background:'var(--danger-soft)', color:'#fecaca', borderRadius:999, cursor:'pointer', fontWeight:700, width:30, height:30, flex:'0 0 auto' }}>×</button>
                         </div>)}
-                        {activeCount===0 && <div style={{ color:'#64748b', fontSize:12, padding:'8px 0', textAlign:'center' }}>비어있음</div>}
+                        {activeCount===0 && <div style={{ color:'var(--muted)', fontSize:12, padding:'8px 0', textAlign:'center' }}>비어있음</div>}
                       </div>}
                     </div>;
                   })}
                 </div>
 
-                <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, padding:12 }}>
-                  <div style={{ fontWeight:950, marginBottom:10 }}>🚔 순찰설정</div>
+                <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, padding:12 }}>
+                  <div style={{ fontWeight:700, marginBottom:10 }}>🚔 순찰설정</div>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:10 }}>
                     <div>
-                      <div style={{ fontSize:11, color:'#94a3b8', fontWeight:900, marginBottom:5 }}>반 선택</div>
+                      <div style={{ fontSize:11, color:'var(--muted)', fontWeight:700, marginBottom:5 }}>반 선택</div>
                       <select value={patrolForm.band} onChange={e=>setPatrolForm(f=>({ ...f, band:e.target.value }))} style={{ ...selectStyle, width:'100%' }}>{EMPLOYEE_BANDS.map(b=><option key={b}>{b}</option>)}</select>
                     </div>
                     <div>
-                      <div style={{ fontSize:11, color:'#94a3b8', fontWeight:900, marginBottom:5 }}>발전소 선택</div>
+                      <div style={{ fontSize:11, color:'var(--muted)', fontWeight:700, marginBottom:5 }}>발전소 선택</div>
                       <select value={patrolForm.division} onChange={e=>setPatrolForm(f=>({ ...f, division:e.target.value }))} style={{ ...selectStyle, width:'100%' }}>{['1발전','2발전'].map(d=><option key={d}>{d}</option>)}</select>
                     </div>
                   </div>
                   <div style={{ display:'grid', gap:9 }}>
                     <label style={{ display:'grid', gap:5 }}>
-                      <span style={{ fontSize:12, color:'#cbd5e1', fontWeight:950 }}>평일 A근무 순찰자</span>
+                      <span style={{ fontSize:12, color:'var(--text)', fontWeight:700 }}>평일 A근무 순찰자</span>
                       <select value={patrolForm.weekdayA} onChange={e=>setPatrolForm(f=>({ ...f, weekdayA:e.target.value }))} style={{ ...selectStyle, width:'100%' }}>{patrolPositionOptions.map(pos=><option key={pos}>{pos}</option>)}</select>
                     </label>
                     <label style={{ display:'grid', gap:5 }}>
-                      <span style={{ fontSize:12, color:'#cbd5e1', fontWeight:950 }}>주말/공휴일 A근무 순찰자</span>
+                      <span style={{ fontSize:12, color:'var(--text)', fontWeight:700 }}>주말/공휴일 A근무 순찰자</span>
                       <select value={patrolForm.holidayA} onChange={e=>setPatrolForm(f=>({ ...f, holidayA:e.target.value }))} style={{ ...selectStyle, width:'100%' }}>{patrolPositionOptions.map(pos=><option key={pos}>{pos}</option>)}</select>
                     </label>
                     <div>
-                      <div style={{ fontSize:12, color:'#cbd5e1', fontWeight:950, marginBottom:6 }}>N근무 순찰자 <span style={{ color:'#94a3b8', fontWeight:800 }}>(1명 기본 · 2명 이상 체크 가능)</span></div>
+                      <div style={{ fontSize:12, color:'var(--text)', fontWeight:700, marginBottom:6 }}>N근무 순찰자 <span style={{ color:'var(--muted)', fontWeight:600 }}>(1명 기본 · 2명 이상 체크 가능)</span></div>
                       <div style={{ display:'grid', gridTemplateColumns:'repeat(2,1fr)', gap:7 }}>
                         {patrolPositionOptions.map(pos => {
                           const checked = (patrolForm.night || []).map(cleanLabel).includes(cleanLabel(pos));
-                          return <label key={pos} style={{ display:'flex', alignItems:'center', gap:7, background:checked?'rgba(37,99,235,.22)':'#0f172a', border:`1px solid ${checked?'#2563eb':'#334155'}`, borderRadius:10, padding:'9px 10px', fontSize:12, fontWeight:950 }}>
+                          return <label key={pos} style={{ display:'flex', alignItems:'center', gap:7, background:checked?'rgba(37,99,235,.22)':'var(--bg)', border:`1px solid ${checked?'var(--accent)':'var(--line)'}`, borderRadius:14, padding:'9px 10px', fontSize:12, fontWeight:700 }}>
                             <input type="checkbox" checked={checked} onChange={()=>toggleNightPatrolTarget(pos)} />
                             <span>{pos}</span>
                           </label>;
                         })}
                       </div>
                     </div>
-                    <button onClick={savePatrolSettings} style={{ ...buttonBase, background:'linear-gradient(135deg,#0ea5e9,#2563eb)', padding:'10px 12px', width:'100%' }}>순찰설정 저장</button>
-                    <div style={{ fontSize:10, color:'#94a3b8', lineHeight:1.45 }}>반·발전소별로 따로 저장됩니다. 저장 후 표의 🚔 순찰자 표시가 바로 반영됩니다.</div>
+                    <button onClick={savePatrolSettings} style={{ ...buttonBase, background:'var(--accent)', color:'var(--on-accent)', padding:'10px 12px', width:'100%' }}>순찰설정 저장</button>
+                    <div style={{ fontSize:10, color:'var(--muted)', lineHeight:1.45 }}>반·발전소별로 따로 저장됩니다. 저장 후 표의 🚔 순찰자 표시가 바로 반영됩니다.</div>
                   </div>
                 </div>
 
-                <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, padding:12 }}>
-                  <div style={{ fontWeight:950, marginBottom:10 }}>📢 공지사항 관리</div>
+                <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, padding:12 }}>
+                  <div style={{ fontWeight:700, marginBottom:10 }}>📢 공지사항 관리</div>
                   <textarea value={noticeForm.text} onChange={e=>setNoticeForm(f=>({...f,text:e.target.value}))} placeholder="전체 사용자에게 표시할 공지사항" style={{ ...selectStyle, width:'100%', minHeight:78, resize:'vertical', boxSizing:'border-box', lineHeight:1.45 }} />
                   <div style={{ display:'grid', gap:8, marginTop:8 }}>
-                    <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:6, fontSize:13, fontWeight:900, color:'#cbd5e1', background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'9px 10px' }}>
+                    <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:6, fontSize:13, fontWeight:700, color:'var(--text)', background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'9px 10px' }}>
                       <span>공지 표시</span><input type="checkbox" checked={noticeForm.enabled} onChange={e=>setNoticeForm(f=>({...f,enabled:e.target.checked}))} />
                     </label>
-                    <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:6, fontSize:13, fontWeight:900, color:'#fecaca', background:'#0f172a', border:'1px solid #334155', borderRadius:10, padding:'9px 10px' }}>
+                    <label style={{ display:'flex', justifyContent:'space-between', alignItems:'center', gap:6, fontSize:13, fontWeight:700, color:'#fecaca', background:'var(--bg)', border:'1px solid var(--line)', borderRadius:14, padding:'9px 10px' }}>
                       <span>긴급공지</span><input type="checkbox" checked={noticeForm.urgent} onChange={e=>setNoticeForm(f=>({...f,urgent:e.target.checked}))} />
                     </label>
                   </div>
                   <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginTop:10 }}>
-                    <button onClick={saveGlobalNotice} style={{ ...buttonBase, background:'#2563eb', padding:'10px 12px', fontSize:12 }}>공지 저장</button>
-                    <button onClick={clearGlobalNotice} style={{ ...buttonBase, background:'#7f1d1d', padding:'10px 12px', fontSize:12 }}>공지 삭제</button>
+                    <button onClick={saveGlobalNotice} style={{ ...buttonBase, background:'var(--accent)', color:'var(--on-accent)', padding:'10px 12px', fontSize:12 }}>공지 저장</button>
+                    <button onClick={clearGlobalNotice} style={{ ...buttonBase, background:'var(--danger-soft)', padding:'10px 12px', fontSize:12 }}>공지 삭제</button>
                   </div>
                 </div>
 
-                <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, padding:12 }}>
-                  <div style={{ fontWeight:950, marginBottom:8 }}>👮 근무자 수 설정</div>
-                  <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:6 }}>{[4,5,6].map(n=><button key={n} onClick={()=>handleWorkerCountChange(n)} style={{ ...buttonBase, height:38, background:workerCount===n?'#2563eb':'#334155' }}>{n}명</button>)}</div>
+                <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, padding:12 }}>
+                  <div style={{ fontWeight:700, marginBottom:8 }}>👮 근무자 수 설정</div>
+                  <div style={{ display:'grid', gridTemplateColumns:'repeat(3,1fr)', gap:6 }}>{[4,5,6].map(n=><button key={n} onClick={()=>handleWorkerCountChange(n)} style={{ ...buttonBase, height:38, background:workerCount===n?'var(--accent)':'var(--line)' }}>{n}명</button>)}</div>
                 </div>
-                <div style={{ textAlign:'center', color:'#64748b', fontSize:11, fontWeight:800 }}>Seul Police · v{APP_VERSION}</div>
-                <div style={{ background:'#111827', border:'1px solid #334155', borderRadius:14, padding:12, display:'grid', gap:8 }}>
-                  <div style={{ fontWeight:950, fontSize:15, color:'#f8fafc' }}>🔐 관리자 암호 변경</div>
+                <div style={{ textAlign:'center', color:'var(--muted)', fontSize:11, fontWeight:600 }}>Seul Police · v{APP_VERSION}</div>
+                <div style={{ background:'var(--surface)', border:'1px solid var(--line)', borderRadius:20, padding:12, display:'grid', gap:8 }}>
+                  <div style={{ fontWeight:700, fontSize:15, color:'var(--text)' }}>🔐 관리자 암호 변경</div>
                   <input type="password" inputMode="numeric" pattern="[0-9]*" value={adminChangeCode.current} onChange={e=>setAdminChangeCode(v=>({...v,current:cleanAdminCode(e.target.value)}))} placeholder="현재 암호" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <input type="password" inputMode="numeric" pattern="[0-9]*" value={adminChangeCode.next} onChange={e=>setAdminChangeCode(v=>({...v,next:cleanAdminCode(e.target.value)}))} placeholder="새 암호 4~6자리" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
                   <input type="password" inputMode="numeric" pattern="[0-9]*" value={adminChangeCode.confirm} onChange={e=>setAdminChangeCode(v=>({...v,confirm:cleanAdminCode(e.target.value)}))} placeholder="새 암호 확인" style={{ ...selectStyle, width:'100%', boxSizing:'border-box', fontSize:16 }} />
-                  <button onClick={handleAdminPasswordChange} style={{ ...buttonBase, background:'#334155', padding:'10px 12px' }}>암호 변경</button>
+                  <button onClick={handleAdminPasswordChange} style={{ ...buttonBase, background:'var(--line)', padding:'10px 12px' }}>암호 변경</button>
                 </div>
-                <button onClick={()=>setIsAdminMode(false)} style={{ ...buttonBase, background:'#7f1d1d', padding:'11px 12px' }}>관리자모드 종료</button>
+                <button onClick={()=>setIsAdminMode(false)} style={{ ...buttonBase, background:'var(--danger-soft)', padding:'11px 12px' }}>관리자모드 종료</button>
               </div>}
             </div>}          </div>
         </div>}
 
-        {savedToast && <div style={{ position:'fixed', bottom:24, left:'50%', transform:'translateX(-50%)', background:'#059669', color:'#fff', fontSize:13, fontWeight:900, padding:'10px 20px', borderRadius:10, zIndex:1000 }}>✅ 저장됐어요</div>}
+        {savedToast && <div style={{ position:'fixed', bottom:24, left:'50%', transform:'translateX(-50%)', background:'var(--success)', color:'var(--on-accent)', fontSize:13, fontWeight:700, padding:'10px 20px', borderRadius:14, zIndex:1000 }}>✅ 저장됐어요</div>}
       </div>
     </div>
   );
